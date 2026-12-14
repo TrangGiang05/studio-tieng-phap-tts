@@ -280,7 +280,7 @@
       seekRange.disabled = false;
       muteBtn.disabled = false;
       downloadBtn.href = data.download_url;
-      downloadBtn.setAttribute("download", data.filename || "tieng_phap.wav");
+      downloadBtn.setAttribute("download", data.filename || "tieng_phap.mp3");
       downloadBtn.classList.remove("is-disabled");
       downloadBtn.setAttribute("aria-disabled", "false");
 

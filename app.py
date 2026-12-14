@@ -25,6 +25,7 @@ from audio_engine import (
     LevelType,
     ToneType,
     generate_french_audio,
+    wav_to_mp3,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -37,7 +38,8 @@ ALLOWED_TTS_MODELS = ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts")
 
 @dataclass
 class CachedAudio:
-    wav_bytes: bytes
+    audio_bytes: bytes
+    media_type: str
     filename: str
     created_at: str
 
@@ -46,15 +48,16 @@ _audio_cache: OrderedDict[str, CachedAudio] = OrderedDict()
 _cache_lock = threading.Lock()
 
 
-def _store_audio(wav_bytes: bytes, level: str, delf_mode: bool) -> tuple[str, str]:
+def _store_audio(mp3_bytes: bytes, level: str, delf_mode: bool) -> tuple[str, str]:
     audio_id = uuid.uuid4().hex[:12]
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     suffix = "_delf2x" if delf_mode else ""
-    filename = f"tieng_phap_{level.lower()}{suffix}_{timestamp}.wav"
+    filename = f"tieng_phap_{level.lower()}{suffix}_{timestamp}.mp3"
 
     with _cache_lock:
         _audio_cache[audio_id] = CachedAudio(
-            wav_bytes=wav_bytes,
+            audio_bytes=mp3_bytes,
+            media_type="audio/mpeg",
             filename=filename,
             created_at=timestamp,
         )
@@ -217,7 +220,8 @@ def generate_audio_endpoint(
             detail=f"Không thể tạo audio lúc này: {err_msg}",
         ) from exc
 
-    audio_id, filename = _store_audio(result.wav_bytes, payload.level, result.delf_mode)
+    mp3_bytes = wav_to_mp3(result.wav_bytes)
+    audio_id, filename = _store_audio(mp3_bytes, payload.level, result.delf_mode)
 
     return {
         "audio_id": audio_id,
@@ -249,7 +253,7 @@ def get_audio_endpoint(
             detail="File audio đã hết hạn trong bộ nhớ tạm. Vui lòng bấm Tạo lại.",
         )
 
-    data = cached.wav_bytes
+    data = cached.audio_bytes
     total_size = len(data)
     disposition = "attachment" if download else "inline"
     base_headers = {
@@ -279,9 +283,9 @@ def get_audio_endpoint(
             return Response(
                 content=chunk,
                 status_code=206,
-                media_type="audio/wav",
+                media_type=cached.media_type,
                 headers=headers,
             )
 
     headers = {**base_headers, "Content-Length": str(total_size)}
-    return Response(content=data, media_type="audio/wav", headers=headers)
+    return Response(content=data, media_type=cached.media_type, headers=headers)

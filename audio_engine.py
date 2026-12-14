@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 from google import genai
 from google.genai import interactions, types
+import lameenc
 from pydantic import BaseModel, Field
 
 DIRECTOR_MODEL = "gemini-3.5-flash-lite"
@@ -310,6 +311,21 @@ def _pack_wav(audio_info: tuple[int, int, int], pcm_frames: bytes) -> bytes:
         out_wf.setframerate(framerate)
         out_wf.writeframes(pcm_frames)
     return out_io.getvalue()
+
+
+def wav_to_mp3(wav_bytes: bytes, bitrate_kbps: int = 128) -> bytes:
+    """Chuyển dữ liệu WAV PCM 16-bit sang MP3 gọn nhẹ (không cần ffmpeg)."""
+    audio_info, pcm_frames = _extract_wav_frames(wav_bytes)
+    nchannels, sampwidth, framerate = audio_info
+    if sampwidth != 2:
+        raise ValueError("Chỉ hỗ trợ chuyển đổi WAV 16-bit PCM sang MP3.")
+
+    encoder = lameenc.Encoder()
+    encoder.set_bit_rate(bitrate_kbps)
+    encoder.set_in_sample_rate(framerate)
+    encoder.set_channels(nchannels)
+    encoder.set_quality(2)  # 2 = chất lượng cao
+    return bytes(encoder.encode(pcm_frames) + encoder.flush())
 
 
 def _synthesize_group(
