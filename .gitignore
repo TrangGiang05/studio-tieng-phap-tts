@@ -1,0 +1,10 @@
+# Không bao giờ đẩy API key, cấu hình máy cá nhân hoặc file thử nghiệm lên GitHub
+.env
+.vscode/
+pyrefly.toml
+__pycache__/
+*.pyc
+*.wav
+.venv/
+venv/
+.DS_Store
