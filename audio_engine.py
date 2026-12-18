@@ -20,11 +20,19 @@ from typing import Any, Literal
 
 from google import genai
 from google.genai import interactions, types
-import lameenc
+import numpy as np
 from pydantic import BaseModel, Field
+
+try:
+    import lameenc  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover
+    lameenc = None
 
 DIRECTOR_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_TTS_MODEL = "gemini-3.8-flash-lite-tts"
+DEFAULT_SPEED = 0.85
+MIN_SPEED = 0.70
+MAX_SPEED = 1.25
 
 LevelType = Literal["A1", "A2", "B1"]
 ToneType = Literal["expressive", "calm"]
@@ -97,10 +105,13 @@ class DirectedScript(BaseModel):
 @dataclass
 class SynthesisResult:
     wav_bytes: bytes
+    dialogue_pcm: bytes
+    audio_info: tuple[int, int, int]
     duration_sec: float
     script: DirectedScript
     tts_api_calls: int
     delf_mode: bool
+    speed: float
 
 
 def _build_director_prompt(
@@ -313,8 +324,132 @@ def _pack_wav(audio_info: tuple[int, int, int], pcm_frames: bytes) -> bytes:
     return out_io.getvalue()
 
 
+def time_stretch_pcm(
+    pcm_bytes: bytes,
+    audio_info: tuple[int, int, int],
+    speed: float,
+) -> bytes:
+    """Chỉnh tốc độ giọng nói bằng WSOLA (giữ nguyên cao độ & biểu cảm gốc)."""
+    clamped_speed = max(MIN_SPEED, min(MAX_SPEED, float(speed)))
+    nchannels, sampwidth, sample_rate = audio_info
+    if abs(clamped_speed - 1.0) < 1e-3 or sampwidth != 2 or nchannels != 1:
+        return pcm_bytes
+
+    pcm = np.frombuffer(pcm_bytes, dtype=np.int16)
+    if len(pcm) < 1024:
+        return pcm_bytes
+
+    x = pcm.astype(np.float32)
+    win_len = int(sample_rate * 0.036)  # Cửa sổ 36ms tối ưu cho giọng nói
+    if win_len % 2 == 1:
+        win_len += 1
+    hop_out = win_len // 2
+    hop_in = hop_out * clamped_speed
+    search_rad = int(sample_rate * 0.012)  # Tìm pha khớp trong +-12ms
+    window = np.hanning(win_len).astype(np.float32)
+
+    out_len = int(round(len(x) / clamped_speed)) + win_len
+    y = np.zeros(out_len, dtype=np.float32)
+    w_sum = np.zeros(out_len, dtype=np.float32)
+
+    y[:win_len] += x[:win_len] * window
+    w_sum[:win_len] += window
+
+    in_pos_f = hop_in
+    out_pos = hop_out
+    prev_in_end = win_len
+    max_in_start = len(x) - win_len
+
+    while int(round(in_pos_f)) + search_rad < max_in_start and out_pos + win_len <= out_len:
+        target = int(round(in_pos_f))
+        nat_start = prev_in_end - hop_out
+        if nat_start < 0 or nat_start + win_len > len(x):
+            best_pos = target
+        else:
+            ref = x[nat_start : nat_start + win_len]
+            lo = max(0, target - search_rad)
+            hi = min(max_in_start, target + search_rad)
+            if hi <= lo:
+                best_pos = target
+            else:
+                cand = np.lib.stride_tricks.sliding_window_view(x[lo : hi + win_len], win_len)
+                scores = cand @ ref
+                norms = np.linalg.norm(cand, axis=1) + 1e-6
+                best_pos = lo + int(np.argmax(scores / norms))
+
+        frame = x[best_pos : best_pos + win_len]
+        y[out_pos : out_pos + win_len] += frame * window
+        w_sum[out_pos : out_pos + win_len] += window
+
+        prev_in_end = best_pos + win_len
+        in_pos_f += hop_in
+        out_pos += hop_out
+
+    valid = w_sum > 1e-4
+    y[valid] /= w_sum[valid]
+    y = y[: out_pos + hop_out]
+    stretched = np.clip(np.round(y), -32768, 32767).astype(np.int16)
+    return stretched.tobytes()
+
+
+def assemble_pcm_with_mode(
+    dialogue_pcm: bytes,
+    audio_info: tuple[int, int, int],
+    speed: float = DEFAULT_SPEED,
+    delf_mode: bool = False,
+    delf_pause_sec: float = 6.0,
+) -> tuple[bytes, float]:
+    """Chỉnh tốc độ phần lời thoại rồi ghép khoảng lặng / bíp DELF (bíp luôn chuẩn tần số)."""
+    paced_pcm = time_stretch_pcm(dialogue_pcm, audio_info, speed)
+    final_pcm = bytearray()
+
+    if delf_mode:
+        beep_1 = _make_soft_beep(audio_info, freq_hz=880.0, duration_sec=0.26)
+        beep_2 = _make_soft_beep(audio_info, freq_hz=1046.5, duration_sec=0.24)
+        final_pcm.extend(_make_silence(audio_info, 0.4))
+        final_pcm.extend(beep_1)
+        final_pcm.extend(_make_silence(audio_info, 0.8))
+        final_pcm.extend(paced_pcm)
+        final_pcm.extend(_make_silence(audio_info, max(2.0, min(30.0, delf_pause_sec))))
+        final_pcm.extend(beep_1)
+        final_pcm.extend(_make_silence(audio_info, 0.14))
+        final_pcm.extend(beep_2)
+        final_pcm.extend(_make_silence(audio_info, 0.8))
+        final_pcm.extend(paced_pcm)
+        final_pcm.extend(_make_silence(audio_info, 0.6))
+    else:
+        final_pcm.extend(_make_silence(audio_info, 0.3))
+        final_pcm.extend(paced_pcm)
+        final_pcm.extend(_make_silence(audio_info, 0.4))
+
+    nchannels, sampwidth, framerate = audio_info
+    duration_sec = len(final_pcm) / (framerate * nchannels * sampwidth)
+    return bytes(final_pcm), duration_sec
+
+
+def encode_pcm_output(
+    pcm_frames: bytes,
+    audio_info: tuple[int, int, int],
+    bitrate_kbps: int = 128,
+) -> tuple[bytes, str, str]:
+    """Mã hóa PCM sang MP3 (tự dự phòng WAV nếu môi trường không có lameenc)."""
+    nchannels, sampwidth, framerate = audio_info
+    if lameenc is not None and sampwidth == 2:
+        encoder = lameenc.Encoder()
+        encoder.set_bit_rate(bitrate_kbps)
+        encoder.set_in_sample_rate(framerate)
+        encoder.set_channels(nchannels)
+        encoder.set_quality(2)
+        mp3_bytes = bytes(encoder.encode(pcm_frames) + encoder.flush())
+        return mp3_bytes, "audio/mpeg", "mp3"
+
+    return _pack_wav(audio_info, pcm_frames), "audio/wav", "wav"
+
+
 def wav_to_mp3(wav_bytes: bytes, bitrate_kbps: int = 128) -> bytes:
     """Chuyển dữ liệu WAV PCM 16-bit sang MP3 gọn nhẹ (không cần ffmpeg)."""
+    if lameenc is None:
+        raise RuntimeError("Thư viện lameenc chưa được cài đặt.")
     audio_info, pcm_frames = _extract_wav_frames(wav_bytes)
     nchannels, sampwidth, framerate = audio_info
     if sampwidth != 2:
@@ -396,8 +531,9 @@ def synthesize_script(
     tts_model: str = DEFAULT_TTS_MODEL,
     delf_mode: bool = False,
     delf_pause_sec: float = 6.0,
+    speed: float = DEFAULT_SPEED,
 ) -> SynthesisResult:
-    """Chuyển DirectedScript thành file WAV hoàn chỉnh (có hỗ trợ chế độ lặp 2 lần chuẩn DELF)."""
+    """Chuyển DirectedScript thành audio hoàn chỉnh (giữ biểu cảm, hỗ trợ chỉnh tốc độ & DELF 2 lần)."""
     voice_by_speaker = {sp.name: sp.voice for sp in script.speakers}
     groups = group_turns_for_tts(script)
 
@@ -419,39 +555,26 @@ def synthesize_script(
         if pause_after > 0:
             dialogue_pcm.extend(_make_silence(first_info, pause_after))
 
-    final_pcm = bytearray()
-    if delf_mode:
-        beep_1 = _make_soft_beep(first_info, freq_hz=880.0, duration_sec=0.26)
-        beep_2 = _make_soft_beep(first_info, freq_hz=1046.5, duration_sec=0.24)
-        # Lần nghe 1: nghỉ nhẹ -> bíp báo hiệu -> nghỉ 0.8s -> hội thoại lần 1
-        final_pcm.extend(_make_silence(first_info, 0.4))
-        final_pcm.extend(beep_1)
-        final_pcm.extend(_make_silence(first_info, 0.8))
-        final_pcm.extend(dialogue_pcm)
-        # Khoảng lặng cho học sinh ghi chú giữa 2 lần nghe
-        final_pcm.extend(_make_silence(first_info, max(2.0, min(30.0, delf_pause_sec))))
-        # Lần nghe 2: bíp kép -> nghỉ 0.8s -> hội thoại lần 2 (tái sử dụng PCM, không tốn thêm API!)
-        final_pcm.extend(beep_1)
-        final_pcm.extend(_make_silence(first_info, 0.14))
-        final_pcm.extend(beep_2)
-        final_pcm.extend(_make_silence(first_info, 0.8))
-        final_pcm.extend(dialogue_pcm)
-        final_pcm.extend(_make_silence(first_info, 0.6))
-    else:
-        final_pcm.extend(_make_silence(first_info, 0.3))
-        final_pcm.extend(dialogue_pcm)
-        final_pcm.extend(_make_silence(first_info, 0.4))
-
-    wav_out = _pack_wav(first_info, bytes(final_pcm))
-    nchannels, sampwidth, framerate = first_info
-    duration_sec = len(final_pcm) / (framerate * nchannels * sampwidth)
+    clamped_speed = max(MIN_SPEED, min(MAX_SPEED, float(speed)))
+    dialogue_pcm_bytes = bytes(dialogue_pcm)
+    final_pcm, duration_sec = assemble_pcm_with_mode(
+        dialogue_pcm=dialogue_pcm_bytes,
+        audio_info=first_info,
+        speed=clamped_speed,
+        delf_mode=delf_mode,
+        delf_pause_sec=delf_pause_sec,
+    )
+    wav_out = _pack_wav(first_info, final_pcm)
 
     return SynthesisResult(
         wav_bytes=wav_out,
+        dialogue_pcm=dialogue_pcm_bytes,
+        audio_info=first_info,
         duration_sec=duration_sec,
         script=script,
         tts_api_calls=len(groups),
         delf_mode=delf_mode,
+        speed=clamped_speed,
     )
 
 
@@ -463,10 +586,11 @@ def generate_french_audio(
     include_title: bool = False,
     delf_mode: bool = False,
     delf_pause_sec: float = 6.0,
+    speed: float = DEFAULT_SPEED,
     voice_overrides: dict[str, str] | None = None,
     tts_model: str = DEFAULT_TTS_MODEL,
 ) -> SynthesisResult:
-    """Hàm trọn gói 1 bước: nhận text tiếng Pháp thô -> trả về audio WAV biểu cảm."""
+    """Hàm trọn gói 1 bước: nhận text tiếng Pháp thô -> trả về audio biểu cảm đúng tốc độ."""
     key = (api_key or os.getenv("GEMINI_API_KEY", "")).strip()
     if not key:
         raise ValueError("Thiếu GEMINI_API_KEY.")
@@ -489,4 +613,5 @@ def generate_french_audio(
         tts_model=tts_model,
         delf_mode=delf_mode,
         delf_pause_sec=delf_pause_sec,
+        speed=speed,
     )

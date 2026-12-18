@@ -407,10 +407,10 @@ textarea:focus {
   pointer-events: none;
 }
 
-/* Hàng 3 cột cài đặt */
+/* Hàng 4 cột cài đặt */
 .controls-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   margin-top: 20px;
 }
@@ -419,12 +419,11 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 4px 14px;
+  padding: 4px 10px;
 }
 
-.control-col-mid {
+.control-col-sep {
   border-left: 1.5px solid #efe9ff;
-  border-right: 1.5px solid #efe9ff;
 }
 
 .control-label {
@@ -1031,7 +1030,22 @@ dialog::backdrop {
   font-size: 0.85rem !important;
 }
 
-/* Responsive cho điện thoại */
+/* Responsive cho tablet & điện thoại */
+@media (max-width: 820px) {
+  .controls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+
+  .control-col-sep {
+    border-left: none;
+  }
+
+  .pill-select {
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 680px) {
   .hero {
     flex-direction: column;
@@ -1069,9 +1083,8 @@ dialog::backdrop {
     padding: 0;
   }
 
-  .control-col-mid {
+  .control-col-sep {
     border-left: none;
-    border-right: none;
     padding: 0;
   }
 

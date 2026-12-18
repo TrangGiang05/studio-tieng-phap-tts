@@ -5,6 +5,7 @@
   const charCounter = document.getElementById("charCounter");
   const clearBtn = document.getElementById("clearBtn");
   const levelSelect = document.getElementById("levelSelect");
+  const speedSelect = document.getElementById("speedSelect");
   const toneSelect = document.getElementById("toneSelect");
   const modeSelect = document.getElementById("modeSelect");
   const skipTitleToggle = document.getElementById("skipTitleToggle");
@@ -51,6 +52,8 @@
   let isGenerating = false;
   let selectedTtsModel = "gemini-3.8-flash-lite-tts";
   let lastUsedOverrides = false;
+  let currentAudioId = null;
+  let currentAudioMeta = null;
 
   // Fallback light-dismiss cho trình duyệt chưa hỗ trợ <dialog closedby="any"> (như Safari cũ)
   if (!("closedBy" in HTMLDialogElement.prototype)) {
@@ -168,11 +171,17 @@
     return overrides;
   }
 
-  function renderCast(data, usedModel) {
+  function formatSpeedLabel(speedVal) {
+    const num = Number(speedVal);
+    return `${Number.isInteger(num) ? num.toFixed(1) : num.toString()}x`;
+  }
+
+  function renderCast(data, usedModel, speedVal) {
     sceneSummary.textContent = data.scene_summary || "";
     const modeTag = data.delf_mode ? "DELF 2 lần" : "1 lần";
     const qualityTag = usedModel === "gemini-3.8-flash-tts" ? "Pro ✨" : "Normal";
-    castMeta.textContent = `${data.duration_sec}s · ${modeTag} · ${qualityTag}`;
+    const speedTag = formatSpeedLabel(speedVal);
+    castMeta.textContent = `${data.duration_sec}s · ${speedTag} · ${modeTag} · ${qualityTag}`;
 
     speakerList.innerHTML = "";
     for (const sp of data.speakers || []) {
@@ -223,11 +232,13 @@
 
     lastUsedOverrides = useOverrides;
     const usedModel = selectedTtsModel;
+    const speedVal = Number(speedSelect.value) || 0.85;
     const { delf_mode, delf_pause_sec } = parseListenMode();
     const payload = {
       text,
       level: levelSelect.value,
       tone: toneSelect.value,
+      speed: speedVal,
       include_title: !skipTitleToggle.checked,
       delf_mode,
       delf_pause_sec,
@@ -242,7 +253,10 @@
 
     setBusy(true);
     const modeLabel = usedModel === "gemini-3.8-flash-tts" ? "Pro Mode ✨" : "Normal Mode";
-    showStatus(`Đang phân vai & thu âm (${modeLabel}) (~10–20 giây)...`, "info");
+    showStatus(
+      `Đang phân vai & thu âm (${modeLabel} · ${formatSpeedLabel(speedVal)}) (~10–20 giây)...`,
+      "info"
+    );
 
     try {
       const res = await fetch("/api/generate", {
@@ -272,6 +286,9 @@
         return;
       }
 
+      currentAudioId = data.audio_id;
+      currentAudioMeta = { data, usedModel };
+
       audioEl.src = data.audio_url;
       audioEl.load();
 
@@ -284,10 +301,10 @@
       downloadBtn.classList.remove("is-disabled");
       downloadBtn.setAttribute("aria-disabled", "false");
 
-      renderCast(data, usedModel);
+      renderCast(data, usedModel, speedVal);
 
       showStatus(
-        `Xong rồi! Audio dài ${data.duration_sec} giây (${data.delf_mode ? "lặp 2 lần chuẩn DELF" : "nghe 1 lần"} · ${modeLabel}) ✨`,
+        `Xong rồi! Audio dài ${data.duration_sec} giây (${formatSpeedLabel(speedVal)} · ${data.delf_mode ? "lặp 2 lần chuẩn DELF" : "nghe 1 lần"} · ${modeLabel}) ✨`,
         "success"
       );
 
@@ -297,6 +314,37 @@
       showStatus("Không kết nối được tới máy chủ. Vui lòng kiểm tra mạng và thử lại.", "error");
     } finally {
       setBusy(false);
+    }
+  }
+
+  function applySpeedToCurrentAudio() {
+    if (!currentAudioId || isGenerating) return;
+    const speedVal = Number(speedSelect.value) || 0.85;
+    const speedParam = speedVal.toFixed(2);
+    const speedText = formatSpeedLabel(speedVal);
+
+    const wasPlaying = !audioEl.paused && !audioEl.ended;
+    audioEl.pause();
+    audioEl.src = `/api/audio/${currentAudioId}?speed=${speedParam}`;
+    audioEl.load();
+
+    downloadBtn.href = `/api/audio/${currentAudioId}?speed=${speedParam}&download=1`;
+    downloadBtn.setAttribute("download", `tieng_phap_${speedText}.mp3`);
+
+    if (currentAudioMeta) {
+      const { data, usedModel } = currentAudioMeta;
+      const modeTag = data.delf_mode ? "DELF 2 lần" : "1 lần";
+      const qualityTag = usedModel === "gemini-3.8-flash-tts" ? "Pro ✨" : "Normal";
+      castMeta.textContent = `${speedText} · ${modeTag} · ${qualityTag}`;
+    }
+
+    showStatus(
+      `Đã đổi tốc độ sang ${speedText} (giữ nguyên biểu cảm & không tốn thêm quota) ⚡`,
+      "info"
+    );
+
+    if (wasPlaying) {
+      audioEl.play().catch(() => {});
     }
   }
 
@@ -349,6 +397,8 @@
     hideStatus();
     dialogueInput.focus();
   });
+
+  speedSelect.addEventListener("change", applySpeedToCurrentAudio);
 
   normalModeBtn.addEventListener("click", () => {
     setQualityMode("gemini-3.8-flash-lite-tts");

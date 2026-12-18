@@ -195,7 +195,7 @@
         <span id="charCounter" class="char-counter" aria-live="polite">0 / 3000</span>
       </div>
 
-      <!-- Hàng 3 cột cài đặt giống hình mẫu -->
+      <!-- Hàng 4 cột cài đặt gọn gàng -->
       <div class="controls-grid">
         <div class="control-col">
           <label for="levelSelect" class="control-label">
@@ -206,13 +206,31 @@
             Trình độ
           </label>
           <select id="levelSelect" name="level" class="pill-select">
-            <option value="A1" selected>🇫🇷 A1 — Chậm rõ</option>
+            <option value="A1" selected>🇫🇷 A1 — Dễ nghe</option>
             <option value="A2">🇫🇷 A2 — Nhịp vừa</option>
             <option value="B1">🇫🇷 B1 — Tự nhiên</option>
           </select>
         </div>
 
-        <div class="control-col control-col-mid">
+        <div class="control-col control-col-sep">
+          <label for="speedSelect" class="control-label">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 17a8 8 0 1 1 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <path d="M12 13l4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="12" cy="13.5" r="1.6" fill="currentColor" />
+            </svg>
+            Tốc độ đọc
+          </label>
+          <select id="speedSelect" name="speed" class="pill-select">
+            <option value="0.75">0.75x — Rất chậm</option>
+            <option value="0.85" selected>0.85x — Chậm vừa (A1)</option>
+            <option value="0.95">0.95x — Hơi chậm</option>
+            <option value="1.00">1.0x — Tốc độ gốc</option>
+            <option value="1.10">1.1x — Hơi nhanh</option>
+          </select>
+        </div>
+
+        <div class="control-col control-col-sep">
           <label for="toneSelect" class="control-label">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
@@ -226,7 +244,7 @@
           </select>
         </div>
 
-        <div class="control-col">
+        <div class="control-col control-col-sep">
           <label for="modeSelect" class="control-label">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 6a6 6 0 1 0 5.2 3M17 4v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -394,7 +412,7 @@
     </div>
     <div class="dialog-content">
       <p><strong>1. Dán hội thoại tiếng Pháp:</strong> Ghi rõ tên nhân vật trước dấu hai chấm, mỗi câu một dòng (ví dụ <code>Amine: ...</code>, <code>Kenza: ...</code>). Nếu là đoạn văn 1 người đọc thì cứ dán bình thường.</p>
-      <p><strong>2. Giọng điệu tự nhiên:</strong> AI tự phân vai nam/nữ/cô giáo, tự lên giọng câu hỏi và căn tốc độ rõ ràng chuẩn <strong>A1 / A2 / B1</strong>.</p>
+      <p><strong>2. Chỉnh tốc độ mà vẫn giữ nguyên biểu cảm:</strong> Mặc định là <strong>0.85x</strong> (chậm vừa chuẩn A1, giữ nguyên tông giọng tự nhiên không méo tiếng). Sau khi tạo xong, bạn đổi mục <em>Tốc độ đọc</em> là file nghe &amp; file MP3 tải về cập nhật ngay mà <strong>không tốn thêm quota</strong>.</p>
       <p><strong>3. Chế độ DELF 2 lần:</strong> Tự thêm tiếng <em>bíp</em> nhẹ báo lần nghe 1, khoảng nghỉ cho học sinh ghi chú, rồi <em>bíp kép</em> báo lần nghe 2 — không tốn thêm lượt API.</p>
       <p><strong>4. Đổi giọng:</strong> Sau khi tạo xong, mở mục <em>Phân vai tự động</em> bên dưới thanh phát để đổi giọng từng nhân vật nếu muốn.</p>
     </div>
