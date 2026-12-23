@@ -3,12 +3,14 @@
 
   const dialogueInput = document.getElementById("dialogueInput");
   const charCounter = document.getElementById("charCounter");
+  const charMeterFill = document.getElementById("charMeterFill");
   const clearBtn = document.getElementById("clearBtn");
   const levelSelect = document.getElementById("levelSelect");
   const speedSelect = document.getElementById("speedSelect");
   const toneSelect = document.getElementById("toneSelect");
   const modeSelect = document.getElementById("modeSelect");
   const skipTitleToggle = document.getElementById("skipTitleToggle");
+  const modeSwitch = document.getElementById("modeSwitch");
   const normalModeBtn = document.getElementById("normalModeBtn");
   const proModeBtn = document.getElementById("proModeBtn");
 
@@ -19,7 +21,9 @@
   const statusMsg = document.getElementById("statusMsg");
   const quotaFallbackRow = document.getElementById("quotaFallbackRow");
   const switchToNormalBtn = document.getElementById("switchToNormalBtn");
+  const brandWave = document.getElementById("brandWave");
   const catMascot = document.getElementById("catMascot");
+  const catBurst = document.getElementById("catBurst");
 
   const playerBar = document.getElementById("playerBar");
   const audioEl = document.getElementById("audioElement");
@@ -87,7 +91,13 @@
   }
 
   function updateCharCounter() {
-    charCounter.textContent = `${dialogueInput.value.length} / 3000`;
+    const len = dialogueInput.value.length;
+    charCounter.textContent = `${len} / 3000`;
+    charCounter.classList.toggle("is-near-limit", len >= 2700);
+    if (charMeterFill) {
+      const pct = Math.min(100, (len / 3000) * 100);
+      charMeterFill.style.width = `${pct}%`;
+    }
   }
 
   function showStatus(text, type = "info", showQuotaFallback = false) {
@@ -109,6 +119,23 @@
     normalModeBtn.setAttribute("aria-pressed", String(!isPro));
     proModeBtn.classList.toggle("is-active", isPro);
     proModeBtn.setAttribute("aria-pressed", String(isPro));
+    if (modeSwitch) {
+      modeSwitch.dataset.active = isPro ? "pro" : "normal";
+    }
+  }
+
+  function syncActiveAnimations() {
+    const playing = !audioEl.paused && !audioEl.ended;
+    const active = playing || isGenerating;
+    if (catMascot) {
+      catMascot.classList.toggle("is-vibing", active);
+    }
+    if (brandWave) {
+      brandWave.classList.toggle("is-active", active);
+    }
+    if (playerBar) {
+      playerBar.classList.toggle("is-playing", playing);
+    }
   }
 
   function setBusy(busy) {
@@ -118,14 +145,11 @@
     if (busy) {
       generateIcon.textContent = "⏳";
       generateLabel.textContent = "Mèo đang thu âm...";
-      catMascot.classList.add("is-vibing");
     } else {
       generateIcon.textContent = "▶";
       generateLabel.textContent = "Tạo & Nghe Audio";
-      if (audioEl.paused) {
-        catMascot.classList.remove("is-vibing");
-      }
     }
+    syncActiveAnimations();
   }
 
   function updateSeekVisual() {
@@ -141,11 +165,7 @@
     const playing = !audioEl.paused && !audioEl.ended;
     playIcon.hidden = playing;
     pauseIcon.hidden = !playing;
-    if (playing || isGenerating) {
-      catMascot.classList.add("is-vibing");
-    } else {
-      catMascot.classList.remove("is-vibing");
-    }
+    syncActiveAnimations();
   }
 
   function parseListenMode() {
@@ -476,6 +496,211 @@
     updateSeekVisual();
   });
 
+  // Hiệu ứng vuốt ve bé mèo vui vẻ (nhún nhẹ + thả tim/nốt nhạc pastel)
+  let catHappyTimer = null;
+  function petCat() {
+    if (!catMascot) return;
+    catMascot.classList.remove("is-happy");
+    // Trigger reflow nhẹ để phát lại hiệu ứng mượt khi bấm liên tiếp
+    void catMascot.offsetWidth;
+    catMascot.classList.add("is-happy");
+    clearTimeout(catHappyTimer);
+    catHappyTimer = setTimeout(() => {
+      catMascot.classList.remove("is-happy");
+    }, 600);
+
+    if (!catBurst) return;
+    const symbols = [
+      { ch: "♥", color: "#f485b1" },
+      { ch: "♪", color: "#8c6eeb" },
+      { ch: "✦", color: "#f5be4f" },
+    ];
+    for (let i = 0; i < 3; i++) {
+      const pick = symbols[i % symbols.length];
+      const el = document.createElement("span");
+      el.className = "cat-burst-particle";
+      el.textContent = pick.ch;
+      el.style.color = pick.color;
+      const spread = (i - 1) * 24 + (Math.random() * 10 - 5);
+      el.style.setProperty("--dx", `${spread * 0.55}px`);
+      el.style.setProperty("--dx2", `${spread}px`);
+      el.style.setProperty("--rot", `${Math.round(spread * 0.6)}deg`);
+      el.style.animationDelay = `${i * 0.06}s`;
+      catBurst.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+  }
+
+  if (catMascot) {
+    catMascot.addEventListener("click", petCat);
+    catMascot.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        petCat();
+      }
+    });
+  }
+
+  // Hiệu ứng tuyết rơi nhẹ nhàng kiểu pastel (không rối mắt, tự tạm dừng khi ẩn tab)
+  function initSnowfall() {
+    const canvas = document.getElementById("snowCanvas");
+    const toggleBtn = document.getElementById("snowToggleBtn");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const SNOW_PREF_KEY = "studio_tieng_phap_snow";
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let enabled = localStorage.getItem(SNOW_PREF_KEY) !== "off" && !reducedMotion;
+    let width = 0;
+    let height = 0;
+    let rafId = null;
+    let flakes = [];
+    let windTarget = 0;
+    let wind = 0;
+
+    function createFlake(randomY = true) {
+      const isSparkFlake = Math.random() < 0.16;
+      const palette = [
+        { core: "rgba(255, 255, 255, 0.96)", glow: "rgba(155, 130, 236, 0.42)" },
+        { core: "rgba(255, 255, 255, 0.92)", glow: "rgba(176, 152, 245, 0.36)" },
+        { core: "rgba(255, 248, 252, 0.94)", glow: "rgba(244, 152, 192, 0.34)" },
+      ];
+      const tone = palette[Math.floor(Math.random() * palette.length)];
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -12 - Math.random() * 24,
+        r: isSparkFlake ? 3.2 + Math.random() * 1.8 : 1.7 + Math.random() * 2.7,
+        vy: 0.32 + Math.random() * 0.65,
+        swayAmp: 0.18 + Math.random() * 0.45,
+        swayFreq: 0.008 + Math.random() * 0.012,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.55 + Math.random() * 0.4,
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 0.015,
+        isSparkFlake,
+        tone,
+      };
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = width < 600 ? 24 : 42;
+      if (flakes.length < targetCount) {
+        while (flakes.length < targetCount) flakes.push(createFlake(true));
+      } else if (flakes.length > targetCount) {
+        flakes.length = targetCount;
+      }
+    }
+
+    function drawCrystal(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.rotate(f.rot);
+      ctx.strokeStyle = f.tone.glow;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-f.r, 0);
+        ctx.lineTo(f.r, 0);
+        ctx.stroke();
+        ctx.rotate(Math.PI / 3);
+      }
+      ctx.fillStyle = f.tone.core;
+      ctx.beginPath();
+      ctx.arc(0, 0, f.r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function tick() {
+      if (!enabled || document.hidden) {
+        rafId = null;
+        return;
+      }
+      ctx.clearRect(0, 0, width, height);
+      wind += (windTarget - wind) * 0.02;
+
+      for (const f of flakes) {
+        f.phase += f.swayFreq;
+        f.y += f.vy;
+        f.x += Math.sin(f.phase) * f.swayAmp + wind * (f.r * 0.14);
+        f.rot += f.rotSpeed;
+
+        if (f.y > height + 14) {
+          Object.assign(f, createFlake(false));
+        } else if (f.x < -14) {
+          f.x = width + 10;
+        } else if (f.x > width + 14) {
+          f.x = -10;
+        }
+
+        const edgeFade = Math.min(1, f.y / 60, Math.max(0, (height - f.y) / 90));
+        ctx.globalAlpha = f.alpha * Math.max(0.15, edgeFade);
+
+        if (f.isSparkFlake) {
+          drawCrystal(f);
+        } else {
+          // Viền ánh oải hương dịu để bông tuyết trắng nổi rõ trên nền sáng
+          ctx.fillStyle = f.tone.glow;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r + 1.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = f.tone.core;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function syncSnowState() {
+      canvas.classList.toggle("is-hidden", !enabled);
+      if (toggleBtn) {
+        toggleBtn.classList.toggle("is-on", enabled);
+        toggleBtn.setAttribute("aria-pressed", String(enabled));
+      }
+      if (enabled && !document.hidden) {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        ctx.clearRect(0, 0, width, height);
+      }
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", (e) => {
+      if (!width) return;
+      windTarget = ((e.clientX / width) - 0.5) * 0.65;
+    }, { passive: true });
+    document.addEventListener("visibilitychange", syncSnowState);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        enabled = !enabled;
+        localStorage.setItem(SNOW_PREF_KEY, enabled ? "on" : "off");
+        syncSnowState();
+      });
+    }
+
+    resize();
+    syncSnowState();
+  }
+
   updateCharCounter();
   initConfig();
+  initSnowfall();
 })();

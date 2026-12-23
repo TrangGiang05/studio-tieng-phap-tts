@@ -3,7 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Studio chuyển hội thoại và văn bản tiếng Pháp thành audio biểu cảm tự nhiên chuẩn A1, A2, B1 và chế độ luyện nghe DELF 2 lần."
+  />
   <title>Text to Speech — Studio Tiếng Pháp</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23efe7ff'/%3E%3Cpath d='M16 52 C14 38, 15 27, 20 20 L19 11 C19 8, 22 7, 25 9 L30 15 C31.5 14.5, 32.5 14.5, 34 15 L39 9 C42 7, 45 8, 45 11 L44 20 C49 27, 50 38, 48 52 Z' fill='%23ffffff' stroke='%234c3875' stroke-width='3.2' stroke-linejoin='round'/%3E%3Cpath d='M22 14 L23 22 L28 18 Z' fill='%23fbc4da'/%3E%3Cpath d='M42 14 L41 22 L36 18 Z' fill='%23fbc4da'/%3E%3Cpath d='M23 36c1.5-3 4.5-3 6 0M35 36c1.5-3 4.5-3 6 0' stroke='%234c3875' stroke-width='2.8' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='21' cy='41' r='3' fill='%23ffaac8'/%3E%3Ccircle cx='43' cy='41' r='3' fill='%23ffaac8'/%3E%3C/svg%3E"
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,171 +22,203 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- Nền mây & sao pastel -->
+  <!-- Nền mây pastel dịu nhẹ, không rối mắt -->
   <div class="sky-backdrop" aria-hidden="true">
-    <svg class="cloud cloud-left" viewBox="0 0 260 260" fill="none">
-      <circle cx="40" cy="145" r="78" fill="#EFE7FF" />
-      <circle cx="102" cy="195" r="64" fill="#EFE7FF" />
-      <circle cx="15" cy="220" r="72" fill="#EFE7FF" />
+    <div class="ambient-orb orb-lavender"></div>
+    <div class="ambient-orb orb-blush"></div>
+    <div class="ambient-orb orb-cream"></div>
+
+    <svg class="cloud cloud-left" viewBox="0 0 280 200" fill="none">
+      <circle cx="54" cy="128" r="68" fill="#FFFFFF" fill-opacity="0.72" />
+      <circle cx="128" cy="148" r="56" fill="#FFFFFF" fill-opacity="0.72" />
+      <circle cx="192" cy="166" r="44" fill="#FFFFFF" fill-opacity="0.6" />
+      <circle cx="10" cy="168" r="58" fill="#FFFFFF" fill-opacity="0.72" />
     </svg>
-    <svg class="cloud cloud-right" viewBox="0 0 280 280" fill="none">
-      <circle cx="220" cy="135" r="88" fill="#EFE7FF" />
-      <circle cx="165" cy="210" r="72" fill="#EFE7FF" />
-      <circle cx="255" cy="235" r="76" fill="#EFE7FF" />
+    <svg class="cloud cloud-right" viewBox="0 0 280 200" fill="none">
+      <circle cx="222" cy="120" r="74" fill="#FFFFFF" fill-opacity="0.72" />
+      <circle cx="150" cy="148" r="58" fill="#FFFFFF" fill-opacity="0.7" />
+      <circle cx="88" cy="170" r="42" fill="#FFFFFF" fill-opacity="0.58" />
+      <circle cx="268" cy="168" r="56" fill="#FFFFFF" fill-opacity="0.72" />
     </svg>
-    <span class="star star-1">✦</span>
-    <span class="star star-2">★</span>
-    <span class="star star-3">★</span>
-    <span class="star star-4">✦</span>
-    <span class="star star-5">★</span>
-    <span class="star star-6">★</span>
+
+    <svg class="sparkle sparkle-1" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#C9B4FA" />
+    </svg>
+    <svg class="sparkle sparkle-2" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#FFC3D8" />
+    </svg>
+    <svg class="sparkle sparkle-3" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#FFE09A" />
+    </svg>
+    <svg class="sparkle sparkle-4" viewBox="0 0 24 24" fill="none">
+      <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#C9B4FA" />
+    </svg>
+    <canvas id="snowCanvas" class="snow-canvas"></canvas>
   </div>
 
-  <!-- Thanh trên cùng -->
+  <!-- Thanh trên cùng tinh gọn -->
   <header class="topbar">
     <div class="brand">
-      <span class="wave-icon" aria-hidden="true">
+      <span class="wave-icon" id="brandWave" aria-hidden="true">
         <i></i><i></i><i></i><i></i><i></i>
       </span>
-      <span class="brand-name">Text to Speech</span>
-      <span class="brand-pill">Tiếng Pháp</span>
+      <span class="brand-name">Studio Tiếng Pháp</span>
+      <span class="brand-pill">TTS</span>
     </div>
-    <button
-      type="button"
-      id="infoBtn"
-      class="info-btn"
-      aria-label="Hướng dẫn sử dụng"
-      title="Hướng dẫn sử dụng"
-    >
-      i
-    </button>
+    <div class="topbar-actions">
+      <button
+        type="button"
+        id="snowToggleBtn"
+        class="snow-btn is-on"
+        aria-pressed="true"
+        aria-label="Bật hoặc tắt tuyết rơi"
+        title="Bật/tắt hiệu ứng tuyết rơi ❄"
+      >
+        <svg class="snow-btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+          <path d="M9.6 5.2 12 7.2l2.4-2M9.6 18.8 12 16.8l2.4 2M5.2 10.6l2.4-.9-.2-2.6M18.8 13.4l-2.4.9.2 2.6M18.8 10.6l-2.4-.9.2-2.6M5.2 13.4l2.4.9-.2 2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        id="infoBtn"
+        class="info-btn"
+        aria-label="Hướng dẫn sử dụng"
+        title="Hướng dẫn sử dụng"
+      >
+        <svg class="info-btn-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="2" />
+          <path d="M12 10.7v5.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+          <circle cx="12" cy="7.6" r="1.25" fill="currentColor" />
+        </svg>
+        <span class="info-btn-text">Hướng dẫn</span>
+      </button>
+    </div>
   </header>
 
   <main class="stage">
-    <!-- Tiêu đề + Mèo đeo tai nghe ngồi trên viền thẻ -->
+    <!-- Tiêu đề cân đối + Bé mèo đeo tai nghe ngồi giữa viền thẻ -->
     <section class="hero" aria-label="Giới thiệu">
-      <div class="cat-wrap" id="catMascot" aria-hidden="true">
-        <!-- Nốt nhạc bay -->
-        <svg class="music-note note-left" viewBox="0 0 28 28" fill="none">
-          <path d="M12 20V7l11-2.5v12.5" stroke="#8C6EEB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="9" cy="20.5" r="3.4" fill="#8C6EEB" />
-          <circle cx="20" cy="17.5" r="3.4" fill="#8C6EEB" />
-        </svg>
-        <svg class="music-note note-right" viewBox="0 0 24 24" fill="none">
-          <path d="M10 17V6l8-1.8v10.2" stroke="#9F84F2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="7.5" cy="17.5" r="2.8" fill="#9F84F2" />
-          <circle cx="15.5" cy="14.8" r="2.8" fill="#9F84F2" />
-        </svg>
-
-        <!-- Mèo kawaii đeo tai nghe pastel -->
-        <svg class="cat-svg" viewBox="0 0 210 155" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Đuôi nhỏ bên trái -->
-          <path
-            class="cat-tail"
-            d="M44 132 C22 126, 17 104, 29 94 C35 89, 41 96, 36 104 C32 111, 37 120, 50 123"
-            fill="#FFFFFF"
-            stroke="#5A467A"
-            stroke-width="4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <!-- Tia sáng dễ thương góc trên phải -->
-          <path d="M156 26 L163 14" stroke="#FFC46B" stroke-width="4" stroke-linecap="round" />
-          <path d="M167 34 L179 28" stroke="#FFC46B" stroke-width="4" stroke-linecap="round" />
-          <path d="M170 46 L181 47" stroke="#FFC46B" stroke-width="4" stroke-linecap="round" />
-
-          <!-- Vòng tai nghe -->
-          <path
-            d="M47 92 C44 40, 146 28, 155 82"
-            stroke="#B69BF8"
-            stroke-width="13"
-            stroke-linecap="round"
-          />
-          <path
-            d="M47 92 C44 40, 146 28, 155 82"
-            stroke="#5A467A"
-            stroke-width="4"
-            stroke-linecap="round"
-          />
-
-          <!-- Thân & Đầu mèo -->
-          <path
-            d="M52 135 C48 102, 50 75, 58 58 L61 36 C62 30, 69 29, 74 34 L88 47 C99 44, 113 44, 123 47 L138 32 C143 27, 150 29, 151 36 L151 60 C158 76, 160 104, 155 135 Z"
-            fill="#FFFFFF"
-            stroke="#5A467A"
-            stroke-width="4"
-            stroke-linejoin="round"
-          />
-
-          <!-- Tai trong hồng pastel -->
-          <path d="M64 43 L66 57 L78 50 Z" fill="#F8C8DC" />
-          <path d="M145 40 L144 56 L131 50 Z" fill="#F8C8DC" />
-
-          <!-- Mảng lông tím nhạt trên trán -->
-          <path
-            d="M66 64 C74 47, 94 46, 102 60 C104 64, 96 74, 83 75 C70 76, 62 72, 66 64 Z"
-            fill="#C7B9DD"
-          />
-          <path
-            d="M126 51 C138 51, 148 59, 150 72 C140 73, 128 66, 126 51 Z"
-            fill="#C7B9DD"
-          />
-
-          <!-- Chụp tai nghe trái -->
-          <rect x="33" y="76" width="26" height="44" rx="13" transform="rotate(-12 46 98)" fill="#C6AEFA" stroke="#5A467A" stroke-width="4" />
-          <path d="M40 85 C37 94, 38 104, 43 111" stroke="#E5DAFF" stroke-width="4" stroke-linecap="round" />
-
-          <!-- Chụp tai nghe phải -->
-          <rect x="145" y="70" width="24" height="42" rx="12" transform="rotate(14 157 91)" fill="#B89BF6" stroke="#5A467A" stroke-width="4" />
-          <path d="M161 79 C164 88, 162 97, 158 104" stroke="#E2D5FF" stroke-width="3.5" stroke-linecap="round" />
-
-          <!-- Đôi mắt cười híp -->
-          <path d="M77 95 C80 87, 89 87, 92 95" stroke="#5A467A" stroke-width="4" stroke-linecap="round" />
-          <path d="M117 91 C120 83, 129 83, 132 91" stroke="#5A467A" stroke-width="4" stroke-linecap="round" />
-
-          <!-- Má hồng -->
-          <ellipse cx="74" cy="105" rx="9" ry="5.5" fill="#FFC2D6" opacity="0.85" />
-          <ellipse cx="137" cy="101" rx="9" ry="5.5" fill="#FFC2D6" opacity="0.85" />
-
-          <!-- Miệng nhỏ đáng yêu -->
-          <path d="M98 97 C101 101, 107 101, 110 97" stroke="#5A467A" stroke-width="3.4" stroke-linecap="round" />
-          <path d="M99 99 C99 112, 110 112, 110 99 Z" fill="#FF9AB5" stroke="#5A467A" stroke-width="3.2" stroke-linejoin="round" />
-
-          <!-- Hai bàn chân gác lên mép thẻ -->
-          <g class="cat-paws">
-            <rect x="65" y="126" width="32" height="22" rx="11" fill="#FFFFFF" stroke="#5A467A" stroke-width="4" />
-            <path d="M75 138 V146 M85 138 V146" stroke="#5A467A" stroke-width="2.6" stroke-linecap="round" />
-
-            <rect x="122" y="126" width="32" height="22" rx="11" fill="#FFFFFF" stroke="#5A467A" stroke-width="4" />
-            <path d="M132 138 V146 M142 138 V146" stroke="#5A467A" stroke-width="2.6" stroke-linecap="round" />
-          </g>
-        </svg>
-      </div>
-
       <div class="hero-copy">
-        <h1 class="hero-title">
-          Text to Speech
-          <span class="title-sparks" aria-hidden="true">
-            <i></i><i></i><i></i>
-          </span>
-        </h1>
-        <div class="title-underline" aria-hidden="true"></div>
+        <h1 class="hero-title">Text to Speech</h1>
         <p class="hero-subtitle">
-          Nhập hội thoại tiếng Pháp, nghe hay như người thật!
+          Nhập hội thoại tiếng Pháp, nghe biểu cảm tự nhiên như người bản xứ
           <span class="heart" aria-hidden="true">♥</span>
         </p>
       </div>
+
+      <div
+        class="cat-wrap"
+        id="catMascot"
+        role="button"
+        tabindex="0"
+        aria-label="Bé mèo dễ thương — bấm để vuốt ve"
+        title="Chạm vào bé mèo nè ♥"
+      >
+        <!-- Nốt nhạc bay nhẹ hai bên -->
+        <svg class="music-note note-left" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M12 20V7l11-2.5v12.5" stroke="#8C6EEB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="9" cy="20.5" r="3.3" fill="#8C6EEB" />
+          <circle cx="20" cy="17.5" r="3.3" fill="#8C6EEB" />
+        </svg>
+        <svg class="music-note note-right" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M10 17V6l8-1.8v10.2" stroke="#F48BB4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="7.5" cy="17.5" r="2.7" fill="#F48BB4" />
+          <circle cx="15.5" cy="14.8" r="2.7" fill="#F48BB4" />
+        </svg>
+        <div class="cat-burst" id="catBurst" aria-hidden="true"></div>
+
+        <!-- Mèo kawaii trắng pastel tối giản -->
+        <svg class="cat-svg" viewBox="0 0 210 148" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Đuôi nhỏ bên trái vẫy nhẹ -->
+          <path
+            class="cat-tail"
+            d="M52 121 C28 117, 21 95, 33 85 C39 80, 45 87, 40 95 C36 102, 41 110, 55 113"
+            fill="#FFFFFF"
+            stroke="#4F3C73"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <g class="cat-upper">
+            <!-- Tia sáng dễ thương góc trên phải -->
+            <g class="cat-rays">
+              <path d="M161 24 L169 13" stroke="#FFC970" stroke-width="3.6" stroke-linecap="round" />
+              <path d="M172 34 L184 29" stroke="#FFC970" stroke-width="3.6" stroke-linecap="round" />
+              <path d="M174 47 L185 48" stroke="#FFA8C8" stroke-width="3.4" stroke-linecap="round" />
+            </g>
+
+            <!-- Thân & Đầu mèo tròn trĩnh -->
+            <path
+              d="M54 127 C50 99, 51 75, 60 59 L58 32 C57 24, 65 21, 72 26 L88 41 C99 38, 111 38, 122 41 L138 26 C145 21, 153 24, 152 32 L150 59 C159 75, 160 99, 156 127 Z"
+              fill="#FFFFFF"
+              stroke="#4F3C73"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+
+            <!-- Tai trong hồng pastel -->
+            <path class="cat-ear-left" d="M64 34 L66 51 L80 43 Z" fill="#FBC4DA" />
+            <path class="cat-ear-right" d="M146 34 L144 51 L130 43 Z" fill="#FBC4DA" />
+
+            <!-- Mảng lông tím nhạt trên trán -->
+            <path
+              d="M72 56 C80 42, 98 42, 105 54 C107 58, 99 66, 87 67 C75 68, 68 63, 72 56 Z"
+              fill="#D4C6EE"
+            />
+            <path
+              d="M124 46 C135 46, 144 54, 146 65 C136 66, 126 59, 124 46 Z"
+              fill="#D4C6EE"
+            />
+
+            <!-- Đôi mắt cười híp có nháy nhẹ -->
+            <g class="cat-eyes">
+              <path d="M77 84 C80 76, 89 76, 92 84" stroke="#4F3C73" stroke-width="4" stroke-linecap="round" />
+              <path d="M118 84 C121 76, 130 76, 133 84" stroke="#4F3C73" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- Má hồng tròn xinh -->
+            <g class="cat-blush">
+              <ellipse cx="72" cy="95" rx="9.5" ry="5.5" fill="#FFBCD4" opacity="0.88" />
+              <ellipse cx="138" cy="95" rx="9.5" ry="5.5" fill="#FFBCD4" opacity="0.88" />
+            </g>
+
+            <!-- Râu mèo nhỏ xinh hai bên má -->
+            <g stroke="#4F3C73" stroke-width="2.6" stroke-linecap="round" opacity="0.65">
+              <path d="M44 88 L56 90" />
+              <path d="M43 97 L56 96" />
+              <path d="M166 88 L154 90" />
+              <path d="M167 97 L154 96" />
+            </g>
+
+            <!-- Miệng cười nhỏ đáng yêu -->
+            <path d="M99 88 C102 92, 108 92, 111 88" stroke="#4F3C73" stroke-width="3.4" stroke-linecap="round" />
+            <path d="M100 90 C100 102, 110 102, 110 90 Z" fill="#FF98B6" stroke="#4F3C73" stroke-width="3.2" stroke-linejoin="round" />
+          </g>
+
+          <!-- Hai bàn chân gác cố định lên mép thẻ -->
+          <g class="cat-paws">
+            <rect x="66" y="118" width="32" height="22" rx="11" fill="#FFFFFF" stroke="#4F3C73" stroke-width="4" />
+            <path d="M76 130 V138 M86 130 V138" stroke="#4F3C73" stroke-width="2.6" stroke-linecap="round" />
+
+            <rect x="112" y="118" width="32" height="22" rx="11" fill="#FFFFFF" stroke="#4F3C73" stroke-width="4" />
+            <path d="M122 130 V138 M132 130 V138" stroke="#4F3C73" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+        </svg>
+      </div>
     </section>
 
-    <!-- Thẻ chính -->
+    <!-- Thẻ studio trung tâm -->
     <section class="card" aria-label="Trình tạo audio tiếng Pháp">
       <div class="card-header">
         <label for="dialogueInput" class="field-heading">
-          <svg class="icon-inline" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
+          <span class="heading-icon-badge" aria-hidden="true">
+            <svg class="icon-inline" viewBox="0 0 24 24" fill="none">
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
           Văn bản của bạn
         </label>
         <div class="header-actions">
@@ -192,10 +233,16 @@
           maxlength="3000"
           placeholder="Dán đoạn hội thoại tiếng Pháp vào đây...&#10;Ví dụ:&#10;Amine: Qu’est-ce que tu as dans ton cartable, Kenza ?&#10;Kenza: J’ai toutes mes affaires : des livres, trois cahiers et une trousse."
         ></textarea>
-        <span id="charCounter" class="char-counter" aria-live="polite">0 / 3000</span>
+        <div class="textarea-footer">
+          <span class="textarea-hint">Mẹo: ghi <code>Tên: lời thoại</code> để tự phân vai</span>
+          <div class="counter-wrap">
+            <span class="counter-meter" aria-hidden="true"><i id="charMeterFill"></i></span>
+            <span id="charCounter" class="char-counter" aria-live="polite">0 / 3000</span>
+          </div>
+        </div>
       </div>
 
-      <!-- Hàng 4 cột cài đặt gọn gàng -->
+      <!-- Hàng 4 cài đặt đồng đều, gọn gàng -->
       <div class="controls-grid">
         <div class="control-col">
           <label for="levelSelect" class="control-label">
@@ -206,13 +253,13 @@
             Trình độ
           </label>
           <select id="levelSelect" name="level" class="pill-select">
-            <option value="A1" selected>🇫🇷 A1 — Dễ nghe</option>
-            <option value="A2">🇫🇷 A2 — Nhịp vừa</option>
-            <option value="B1">🇫🇷 B1 — Tự nhiên</option>
+            <option value="A1" selected>🇫🇷 A1 · Dễ nghe</option>
+            <option value="A2">🇫🇷 A2 · Nhịp vừa</option>
+            <option value="B1">🇫🇷 B1 · Tự nhiên</option>
           </select>
         </div>
 
-        <div class="control-col control-col-sep">
+        <div class="control-col">
           <label for="speedSelect" class="control-label">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M5 17a8 8 0 1 1 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -222,15 +269,15 @@
             Tốc độ đọc
           </label>
           <select id="speedSelect" name="speed" class="pill-select">
-            <option value="0.75">0.75x — Rất chậm</option>
-            <option value="0.85" selected>0.85x — Chậm vừa (A1)</option>
-            <option value="0.95">0.95x — Hơi chậm</option>
-            <option value="1.00">1.0x — Tốc độ gốc</option>
-            <option value="1.10">1.1x — Hơi nhanh</option>
+            <option value="0.75">0.75x · Rất chậm</option>
+            <option value="0.85" selected>0.85x · Chậm (A1)</option>
+            <option value="0.95">0.95x · Hơi chậm</option>
+            <option value="1.00">1.0x · Tốc độ gốc</option>
+            <option value="1.10">1.1x · Hơi nhanh</option>
           </select>
         </div>
 
-        <div class="control-col control-col-sep">
+        <div class="control-col">
           <label for="toneSelect" class="control-label">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M11 5L6 9H3v6h3l5 4V5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
@@ -244,7 +291,7 @@
           </select>
         </div>
 
-        <div class="control-col control-col-sep">
+        <div class="control-col">
           <label for="modeSelect" class="control-label">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 6a6 6 0 1 0 5.2 3M17 4v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -253,16 +300,17 @@
           </label>
           <select id="modeSelect" name="mode" class="pill-select">
             <option value="single" selected>Nghe 1 lần</option>
-            <option value="delf-6">DELF 2 lần (nghỉ 6s)</option>
-            <option value="delf-10">DELF 2 lần (nghỉ 10s)</option>
-            <option value="delf-15">DELF 2 lần (nghỉ 15s)</option>
+            <option value="delf-6">DELF 2 lần (6s)</option>
+            <option value="delf-10">DELF 2 lần (10s)</option>
+            <option value="delf-15">DELF 2 lần (15s)</option>
           </select>
         </div>
       </div>
 
-      <!-- Tùy chọn phụ gọn nhẹ -->
+      <!-- Tùy chọn phụ gọn gàng -->
       <div class="sub-options">
-        <div class="mode-switch" role="group" aria-label="Chọn chất lượng giọng">
+        <div class="mode-switch" id="modeSwitch" data-active="normal" role="group" aria-label="Chọn chất lượng giọng">
+          <span class="mode-slider" aria-hidden="true"></span>
           <button
             type="button"
             id="normalModeBtn"
@@ -287,19 +335,18 @@
 
         <label class="toggle-chip">
           <input type="checkbox" id="skipTitleToggle" checked />
+          <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
           <span>Bỏ qua tiêu đề</span>
         </label>
       </div>
 
       <!-- Nút tạo audio trung tâm -->
       <div class="cta-row">
-        <div class="cta-wrap">
-          <span class="cta-sparks" aria-hidden="true"><i></i><i></i></span>
-          <button type="button" id="generateBtn" class="primary-btn">
-            <span class="btn-icon" id="generateIcon" aria-hidden="true">▶</span>
-            <span id="generateLabel">Tạo &amp; Nghe Audio</span>
-          </button>
-        </div>
+        <button type="button" id="generateBtn" class="primary-btn">
+          <span class="btn-sheen" aria-hidden="true"></span>
+          <span class="btn-icon" id="generateIcon" aria-hidden="true">▶</span>
+          <span id="generateLabel">Tạo &amp; Nghe Audio</span>
+        </button>
       </div>
 
       <!-- Thông báo trạng thái / lỗi -->
@@ -312,7 +359,7 @@
         </div>
       </div>
 
-      <!-- Thanh phát audio cute giống hình mẫu -->
+      <!-- Thanh phát audio gọn gàng & dễ thương -->
       <div class="player-bar" id="playerBar" data-ready="false">
         <button
           type="button"
@@ -330,6 +377,10 @@
           </svg>
         </button>
 
+        <div class="player-eq" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
+
         <span id="timeDisplay" class="time-display">0:00 / 0:00</span>
 
         <div class="progress-wrap">
@@ -346,47 +397,52 @@
           />
         </div>
 
-        <button
-          type="button"
-          id="muteBtn"
-          class="player-icon-btn"
-          aria-label="Bật hoặc tắt tiếng"
-          title="Bật/tắt tiếng"
-          disabled
-        >
-          <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5Z" fill="currentColor" />
-            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.2 8.2 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-          <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
-            <path d="M11 5L6 9H3v6h3l5 4V5Z" fill="currentColor" />
-            <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-          </svg>
-        </button>
+        <div class="player-tools">
+          <button
+            type="button"
+            id="muteBtn"
+            class="player-icon-btn"
+            aria-label="Bật hoặc tắt tiếng"
+            title="Bật/tắt tiếng"
+            disabled
+          >
+            <svg id="volOnIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5L6 9H3v6h3l5 4V5Z" fill="currentColor" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.2 8.2 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <svg id="volOffIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden>
+              <path d="M11 5L6 9H3v6h3l5 4V5Z" fill="currentColor" />
+              <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </button>
 
-        <span class="player-divider" aria-hidden="true"></span>
+          <span class="player-divider" aria-hidden="true"></span>
 
-        <a
-          id="downloadBtn"
-          class="player-icon-btn is-disabled"
-          aria-label="Tải file audio MP3"
-          title="Tải file MP3 về máy"
-          href="#"
-          download
-          aria-disabled="true"
-        >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </a>
+          <a
+            id="downloadBtn"
+            class="player-icon-btn is-disabled"
+            aria-label="Tải file audio MP3"
+            title="Tải file MP3 về máy"
+            href="#"
+            download
+            aria-disabled="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
       </div>
 
       <audio id="audioElement" preload="metadata"></audio>
 
-      <!-- Khu vực xem phân vai & đổi giọng (tự mở khi tạo xong) -->
+      <!-- Khu vực xem phân vai & đổi giọng -->
       <details id="castPanel" class="cast-panel" hidden>
         <summary class="cast-summary">
-          <span>🎭 Phân vai tự động &amp; đổi giọng nhân vật</span>
+          <span class="cast-summary-title">
+            <span class="cast-chevron" aria-hidden="true">▾</span>
+            Phân vai tự động &amp; đổi giọng nhân vật
+          </span>
           <span id="castMeta" class="cast-meta"></span>
         </summary>
         <div class="cast-body">
@@ -405,7 +461,7 @@
   <!-- Hộp thoại hướng dẫn sử dụng (native dialog + light dismiss) -->
   <dialog id="infoDialog" class="cute-dialog" closedby="any" aria-labelledby="infoTitle">
     <div class="dialog-head">
-      <h1 id="infoTitle">Hướng dẫn nhanh ✨</h1>
+      <h2 id="infoTitle">Hướng dẫn nhanh ✨</h2>
       <form method="dialog">
         <button type="submit" class="dialog-close" aria-label="Đóng">✕</button>
       </form>
@@ -424,7 +480,7 @@
   <!-- Hộp thoại nhập mã PIN (chỉ hiện khi server đặt APP_PASSCODE) -->
   <dialog id="pinDialog" class="cute-dialog" closedby="none" aria-labelledby="pinTitle">
     <div class="dialog-head">
-      <h1 id="pinTitle">Nhập mã truy cập 🔒</h1>
+      <h2 id="pinTitle">Nhập mã truy cập 🔒</h2>
     </div>
     <form id="pinForm" class="dialog-content">
       <p>Trang này dành riêng cho lớp tiếng Pháp. Nhập mã PIN một lần để mở khóa nhé!</p>
