@@ -357,10 +357,10 @@ body {
   margin: 0;
   font-family: "Nunito", sans-serif;
   font-weight: 900;
-  font-size: clamp(2rem, 4.4vw, 2.75rem);
+  font-size: clamp(1.65rem, 4.3vw, 2.65rem);
   color: var(--ink-dark);
   letter-spacing: -0.025em;
-  line-height: 1.1;
+  line-height: 1.12;
 }
 
 .hero-subtitle {
